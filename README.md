@@ -6,7 +6,7 @@
 
 ---
 
-**换一台电脑用**：仓库里所有路径都带着作者的用户名（`/Users/wcy`、`com.wcy.dailycheckin`），换机器时把这三处改掉——plist 里的 `run.sh` 路径、plist 的 `Label`、以及把它拷到 `~/Library/LaunchAgents/` 之后的文件名。代码本身不含任何绝对路径。
+**装到你自己电脑上**：把仓库放到 `~/Tools/daily-checkin`，然后编辑 `com.example.dailycheckin.plist`，把里面的 `YOUR_NAME` 换成你的 macOS 用户名（一共 4 处），再拷到 `~/Library/LaunchAgents/` 并 `launchctl load`。代码本身不含任何绝对路径，改配置就能复用。
 
 **仓库结构**：`run.sh` / `run.py`（调度、去重、落库、通知）、`adapters.py`（三个客户端的选择器与点击逻辑）、`cdp.py`（零依赖的 CDP 客户端）、`config.json`（所有选择器都在这，改版先改它）、`docs/`（技术方案与探针报告）。运行时产生的 `logs/`、`shots/`、`state.sqlite` 已加入 `.gitignore`，不会上传。
 
@@ -118,7 +118,7 @@ daily-checkin/
 
 ## 七、定时
 
-已安装 `~/Library/LaunchAgents/com.wcy.dailycheckin.plist`：
+已安装 `~/Library/LaunchAgents/com.example.dailycheckin.plist`：
 
 - 每天 **09:07**（开机/唤醒后若已错过会补跑）
 - 每天 **12:30**（午休补一次的兜底）
@@ -126,11 +126,11 @@ daily-checkin/
 改时间就编辑那个 plist，然后：
 
 ```bash
-launchctl unload ~/Library/LaunchAgents/com.wcy.dailycheckin.plist
-launchctl load   ~/Library/LaunchAgents/com.wcy.dailycheckin.plist
+launchctl unload ~/Library/LaunchAgents/com.example.dailycheckin.plist
+launchctl load   ~/Library/LaunchAgents/com.example.dailycheckin.plist
 ```
 
-卸载（不再自动跑）：`launchctl unload ~/Library/LaunchAgents/com.wcy.dailycheckin.plist`
+卸载（不再自动跑）：`launchctl unload ~/Library/LaunchAgents/com.example.dailycheckin.plist`
 
 ---
 

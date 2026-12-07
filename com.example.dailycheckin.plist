@@ -3,16 +3,16 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.wcy.dailycheckin</string>
+    <string>com.example.dailycheckin</string>
 
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/wcy/Tools/daily-checkin/run.sh</string>
+        <string>/Users/YOUR_NAME/Tools/daily-checkin/run.sh</string>
     </array>
 
     <key>WorkingDirectory</key>
-    <string>/Users/wcy/Tools/daily-checkin</string>
+    <string>/Users/YOUR_NAME/Tools/daily-checkin</string>
 
     <!-- 每天 09:07 与 12:30。开机/唤醒时若已错过，launchd 会补跑一次 -->
     <key>StartCalendarInterval</key>
@@ -35,8 +35,8 @@
     <true/>
 
     <key>StandardOutPath</key>
-    <string>/Users/wcy/Tools/daily-checkin/logs/launchd.out</string>
+    <string>/Users/YOUR_NAME/Tools/daily-checkin/logs/launchd.out</string>
     <key>StandardErrorPath</key>
-    <string>/Users/wcy/Tools/daily-checkin/logs/launchd.err</string>
+    <string>/Users/YOUR_NAME/Tools/daily-checkin/logs/launchd.err</string>
 </dict>
 </plist>
