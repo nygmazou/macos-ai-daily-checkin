@@ -9,8 +9,13 @@
     "account_button": "button[class*=\"accountTrigger\"]",
     "popover": "[class*=\"accountPopover\"]",
     "checkin_button": "[class*=\"accountPopover\"] button[class*=\"accountCheckinButton\"]",
-    "checkin_text": ["签到"],
-    "already_text": ["已签到", "今日已签"],
+    "checkin_text": [
+      "签到"
+    ],
+    "already_text": [
+      "已签到",
+      "今日已签"
+    ],
     "credits_selector": "button[aria-label^=\"积分\"]",
     "credits_attr": "aria-label"
   },
@@ -22,9 +27,23 @@
     "slot": ".wb-slot--avatar-top-combo",
     "dot_label": "Buddy加油站",
     "checkin_button": "button#go",
-    "checkin_text": ["立即领取"],
-    "already_text": ["已领取", "今日已领", "明天再来", "已签到", "领取成功"],
-    "credits_text": "每日可领"
+    "checkin_text": [
+      "立即领取"
+    ],
+    "already_text": [
+      "已领取",
+      "今日已领",
+      "明天再来",
+      "已签到",
+      "领取成功"
+    ],
+    "credits_text": "每日可领",
+    "claimed_text": [
+      "去邀约",
+      "邀好友赚积分",
+      "今日已领",
+      "明日再来"
+    ]
   },
   "doubao": {
     "app": "/Applications/DoubaoWork.app",
@@ -32,11 +51,24 @@
     "port": 9455,
     "allow_restart": true,
     "page_match": "doubaowork",
-    "checkin_text": ["立即签到", "签到领"],
-    "already_text": ["今日已签到", "明日再来", "已签到", "明天再来", "签到成功"]
+    "checkin_text": [
+      "立即签到",
+      "签到领"
+    ],
+    "already_text": [
+      "今日已签到",
+      "明日再来",
+      "已签到",
+      "明天再来",
+      "签到成功"
+    ]
   },
   "run": {
-    "order": ["trae", "workbuddy", "doubao"],
+    "order": [
+      "trae",
+      "workbuddy",
+      "doubao"
+    ],
     "allow_restart": true,
     "restart_wait": 25,
     "settle_seconds": 3,

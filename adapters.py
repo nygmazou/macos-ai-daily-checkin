@@ -131,6 +131,21 @@ class Trae(Adapter):
     name = "trae"
     process_pattern = "Trae CN.app/Contents/MacOS/Electron"
 
+    def _open_workbench(self, tries=3, gap=6):
+        """主窗口被关掉时，Trae 只剩两个悬浮按钮页面，没有 vscode-file 工作台页面。
+        这种情况下把主窗口叫出来再连一次。"""
+        last = None
+        for i in range(tries):
+            try:
+                return cdp.open_page(self.port, self.cfg["page_match"])
+            except Exception as e:
+                last = e
+                self.log(f"[trae] 没有工作台页面（{i + 1}/{tries}），把主窗口叫出来再试")
+                subprocess.run(["open", "-a", self.cfg["app"]], capture_output=True)
+                time.sleep(gap)
+        self.log(f"[trae] 仍然连不上：{last}")
+        return None, None
+
     def run(self, dry=False):
         t0 = time.time()
         c = self.cfg
@@ -138,7 +153,11 @@ class Trae(Adapter):
         if not ok:
             return Result(self.name, "unsupported", error=err, ms=int((time.time() - t0) * 1000))
 
-        sess, page = cdp.open_page(self.port, c["page_match"])
+        sess, page = self._open_workbench()
+        if sess is None:
+            return Result(self.name, "failed", channel="cdp",
+                          error="Trae 没有工作台页面（主窗口被关掉了，或页面没起来）",
+                          ms=int((time.time() - t0) * 1000))
         try:
             before = sess.eval(
                 f"(document.querySelector({js_str(c['credits_selector'])})||{{}}).getAttribute"
@@ -241,6 +260,24 @@ class WorkBuddy(Adapter):
             " return (h.shadowRoot.textContent || '').replace(/\\s+/g, ' ').trim(); })()"
         )
 
+    def _balance(self, sess, tries=3):
+        """点开头像菜单读"积分余额"。这是唯一不会骗人的证据：
+        卡片上的"立即领取/领取成功"文案会来回变，余额不会。"""
+        for _ in range(tries):
+            try:
+                sess.eval("document.querySelector('.user-menu-trigger').click()")
+                time.sleep(1.6)
+                txt = sess.eval("document.body.innerText.replace(/\\s+/g,' ')") or ""
+                sess.eval("document.body.click()")
+                time.sleep(0.6)
+                m = re.search(r"积分余额\s*([\d,]+)", txt)
+                if m:
+                    return int(m.group(1).replace(",", ""))
+            except Exception:
+                pass
+            time.sleep(1)
+        return None
+
     def run(self, dry=False):
         t0 = time.time()
         c = self.cfg
@@ -298,10 +335,12 @@ class WorkBuddy(Adapter):
                 return Result(self.name, "skipped", channel="cdp", evidence=btn,
                               ms=int((time.time() - t0) * 1000))
 
+            before_bal = self._balance(sess)
+            self.log(f"[workbuddy] 点击前积分余额: {before_bal}")
             shot = self.shot(sess, "before")
             if dry:
                 return Result(self.name, "dry_run", channel="cdp", evidence=btn,
-                              before=text[-30:], shot=shot, ms=int((time.time() - t0) * 1000))
+                              before=before_bal, shot=shot, ms=int((time.time() - t0) * 1000))
 
             sess.eval(
                 "(() => { const h = document.querySelector(" + js_str(c["slot"]) + ");"
@@ -317,9 +356,26 @@ class WorkBuddy(Adapter):
             shot = self.shot(sess, "after")
             self.log(f"[workbuddy] 点击后: 按钮 {after_btn!r} 文案 {after_text[-60:]!r}")
 
-            if any(k in (after_btn or "") + after_text for k in c["already_text"]):
+            # 硬证据优先：积分余额真的涨了才算成功
+            after_bal = self._balance(sess)
+            self.log(f"[workbuddy] 点击后积分余额: {after_bal}")
+            if before_bal is not None and after_bal is not None and after_bal > before_bal:
                 return Result(self.name, "success", channel="cdp",
-                              evidence=f"{after_btn or ''} / {after_text[-40:]}",
+                              evidence=f"积分 {before_bal} → {after_bal}",
+                              before=str(before_bal), after=str(after_bal), shot=shot,
+                              ms=int((time.time() - t0) * 1000))
+
+            # 余额没变（或读不到）：卡片上的"领取成功/邀好友"文案不具备一次性，
+            # 今天实测点三次都弹"领取成功"但余额纹丝不动，所以只能降级为存疑/已领
+            marks = list(c["already_text"]) + list(c.get("claimed_text") or [])
+            if any(k in (after_btn or "") + after_text for k in marks):
+                if before_bal is not None and after_bal is not None:
+                    return Result(self.name, "skipped", channel="cdp",
+                                  evidence=f"余额未变（{before_bal}），入口已变「{after_btn}」→ 今日已领过",
+                                  before=str(before_bal), after=str(after_bal), shot=shot,
+                                  ms=int((time.time() - t0) * 1000))
+                return Result(self.name, "uncertain", channel="cdp",
+                              evidence=f"卡片变了但读不到余额，无法确认：{after_btn}",
                               before=btn, after=after_btn, shot=shot,
                               ms=int((time.time() - t0) * 1000))
             dot_left = sess.eval(
@@ -435,6 +491,27 @@ class Doubao(Adapter):
                     break
                 time.sleep(1)
             self.log(f"[doubao] 签到卡片: {found}")
+
+            if found == "NO_CARD":
+                # 客户端常驻几天后，侧栏不会自动刷新，今天的卡片可能还没下发；
+                # 刷新一次页面通常会带出来。签过的日子刷新也没用，所以不会误签。
+                self.log("[doubao] 卡片没出现，刷新页面再找一次")
+                try:
+                    sess.eval("location.reload()")
+                except Exception:
+                    pass
+                time.sleep(4)
+                sess = self._page() or sess
+                deadline = time.time() + 25
+                while time.time() < deadline:
+                    try:
+                        found = sess.eval(DOUBAO_FIND_JS)
+                    except Exception:
+                        found = "NO_CARD"
+                    if found != "NO_CARD":
+                        break
+                    time.sleep(1)
+                self.log(f"[doubao] 刷新后卡片: {found}")
 
             if found == "NO_CARD":
                 # 注意：签过之后卡片会消失，但"刚重启还没加载完"也会是空。
